@@ -6,9 +6,10 @@ Full Ready or Not support for Mod Organizer 2, as a [basic_games](https://github
 
 ## Install
 
-1. Close MO2.
-2. Copy `game_readyornot.py` into `<MO2>\plugins\basic_games\games\`. If a file with that name is already there (newer MO2 versions ship a basic one), replace it.
-3. Open MO2, create a new instance and pick **Ready or Not**.
+1. Download the plugin: open [`game_readyornot.py`](game_readyornot.py) here on GitHub and click **Download raw file** (the arrow icon, top right of the file).
+2. Close MO2.
+3. Copy `game_readyornot.py` into `<MO2>\plugins\basic_games\games\`. If a file with that name is already there (newer MO2 versions ship a basic one), replace it.
+4. Open MO2, create a new instance and pick **Ready or Not**.
 
 You may need to copy it again after updating MO2.
 
@@ -42,9 +43,10 @@ Soporte completo de Ready or Not para Mod Organizer 2, como plugin de [basic_gam
 
 ### Instalar
 
-1. Cierra MO2.
-2. Copia `game_readyornot.py` en `<MO2>\plugins\basic_games\games\`. Si ya hay un archivo con ese nombre (versiones nuevas de MO2 traen uno básico), reemplázalo.
-3. Abre MO2, crea una instancia nueva y elige **Ready or Not**.
+1. Descarga el plugin: abre [`game_readyornot.py`](game_readyornot.py) aquí en GitHub y pulsa **Download raw file** (el icono de flecha, arriba a la derecha del archivo).
+2. Cierra MO2.
+3. Copia `game_readyornot.py` en `<MO2>\plugins\basic_games\games\`. Si ya hay un archivo con ese nombre (versiones nuevas de MO2 traen uno básico), reemplázalo.
+4. Abre MO2, crea una instancia nueva y elige **Ready or Not**.
 
 Al actualizar MO2 puede que tengas que copiarlo de nuevo.
 
