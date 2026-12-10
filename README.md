@@ -1,0 +1,67 @@
+# Ready or Not – Mod Organizer 2 plugin
+
+Full Ready or Not support for Mod Organizer 2, as a [basic_games](https://github.com/ModOrganizer2/modorganizer-basic_games) game plugin. Tested with MO2 2.5.2, the Steam version of the game and UE4SS 4.0.0.
+
+*Español más abajo.*
+
+## Install
+
+1. Close MO2.
+2. Copy `game_readyornot.py` into `<MO2>\plugins\basic_games\games\`. If a file with that name is already there (newer MO2 versions ship a basic one), replace it.
+3. Open MO2, create a new instance and pick **Ready or Not**.
+
+You may need to copy it again after updating MO2.
+
+## What it does
+
+- **Installs most mod layouts** with no manual sorting: loose paks, `~mods`, `LogicMods`, UE4SS, Lua and C++ mods, ReShade, difficulty `.ini` files, FOMOD and wrapper folders.
+- **MO2 priority decides which pak wins.** Before launching, each mod's paks are moved into `~mods\mo2_NNNN`.
+- **UE4SS works without Root Builder.** While you play, the `Binaries\Win64` files (including `ue4ss\Mods`) are placed in the game folder and removed afterwards. Logs and settings written there are kept in *Overwrite*. ReShade uses the same mechanism but has not been tested.
+- Per-profile saves and INI files.
+
+Both automatic features can be turned off in *Settings → Plugins → Ready or Not Support Plugin*.
+
+## Good to know
+
+- A mod's root folder corresponds to `Ready Or Not\ReadyOrNot`.
+- Launch the game from MO2.
+- Paks you copied by hand into the game's `~mods` still load. Move them into MO2 so priority applies.
+- A pak ending in `_P` always beats one without it, whatever the priority: that is an Unreal rule.
+- If an archive offers several variants (without FOMOD), MO2 opens the manual installer: pick a folder there.
+- Mods downloaded from the in-game menu (mod.io) are not managed by MO2.
+
+## License
+
+GPL-3.0. Ready or Not belongs to VOID Interactive.
+
+---
+
+## Español
+
+Soporte completo de Ready or Not para Mod Organizer 2, como plugin de [basic_games](https://github.com/ModOrganizer2/modorganizer-basic_games). Probado con MO2 2.5.2, la versión de Steam y UE4SS 4.0.0.
+
+### Instalar
+
+1. Cierra MO2.
+2. Copia `game_readyornot.py` en `<MO2>\plugins\basic_games\games\`. Si ya hay un archivo con ese nombre (versiones nuevas de MO2 traen uno básico), reemplázalo.
+3. Abre MO2, crea una instancia nueva y elige **Ready or Not**.
+
+Al actualizar MO2 puede que tengas que copiarlo de nuevo.
+
+### Qué hace
+
+- **Instala casi cualquier formato** sin acomodar nada a mano: paks sueltos, `~mods`, `LogicMods`, UE4SS, mods Lua y C++, ReShade, dificultades `.ini`, FOMOD y carpetas envoltorio.
+- **La prioridad de MO2 decide qué pak gana.** Antes de lanzar el juego, mueve los paks de cada mod a `~mods\mo2_NNNN`.
+- **UE4SS funciona sin Root Builder.** Mientras juegas pone los archivos de `Binaries\Win64` en la carpeta del juego (incluidos los mods de `ue4ss\Mods`) y los quita al cerrar. Los logs y ajustes que se escriban ahí se guardan en *Overwrite*. ReShade usa el mismo mecanismo, pero no está probado.
+- Partidas guardadas e INIs por perfil.
+
+Las dos funciones automáticas se pueden apagar en *Ajustes → Plugins → Ready or Not Support Plugin*.
+
+### Conviene saber
+
+- La raíz de cada mod corresponde a `Ready Or Not\ReadyOrNot`.
+- Lanza el juego desde MO2.
+- Los paks que copiaste a mano en `~mods` del juego siguen cargando. Muévelos a MO2 para que respeten la prioridad.
+- Un pak terminado en `_P` siempre gana a uno que no lo tiene, sin importar la prioridad: es una regla de Unreal.
+- Si un archivo trae varias variantes para elegir (sin FOMOD), MO2 abre el instalador manual: elige ahí una carpeta.
+- Los mods bajados desde el menú del juego (mod.io) no los administra MO2.
