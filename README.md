@@ -31,6 +31,10 @@ Both automatic features can be turned off in *Settings → Plugins → Ready or 
 - If an archive offers several variants (without FOMOD), MO2 opens the manual installer: pick a folder there.
 - Mods downloaded from the in-game menu (mod.io) are not managed by MO2.
 
+## Modifying it
+
+See [SETUP.md](SETUP.md).
+
 ## License
 
 GPL-3.0. Ready or Not belongs to VOID Interactive.
@@ -38,6 +42,8 @@ GPL-3.0. Ready or Not belongs to VOID Interactive.
 ---
 
 ## Español
+
+*Para modificar el plugin, consulta [SETUP.md](SETUP.md#modificar-el-plugin).*
 
 Soporte completo de Ready or Not para Mod Organizer 2, como plugin de [basic_games](https://github.com/ModOrganizer2/modorganizer-basic_games). Probado con MO2 2.5.2, la versión de Steam y UE4SS 4.0.0.
 
