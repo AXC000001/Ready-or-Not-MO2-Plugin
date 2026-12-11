@@ -7,8 +7,10 @@ by MO2 itself:
 
     Content/Paks/~mods      pak mods (.pak/.ucas/.utoc)
     Content/Paks/LogicMods  UE4SS blueprint mods
+    Content/FMOD/Desktop    audio banks
+    Content/Movies, Splash  videos and the splash image
     Config                  difficulties and other loose config
-    Binaries/Win64          UE4SS, ReShade and other DLL based tools
+    Binaries/Win64         UE4SS, ReShade and other DLL based tools
 """
 
 from __future__ import annotations
@@ -53,10 +55,18 @@ _ANCHORS: dict[str, tuple[str, ...]] = {
     "~mods": ("Content", "Paks", "~mods"),
     "logicmods": ("Content", "Paks", "LogicMods"),
     "movies": ("Content", "Movies"),
+    "fmod": ("Content", "FMOD"),
     "win64": ("Binaries", "Win64"),
     "ue4ss": ("Binaries", "Win64", "ue4ss"),
     "difficulties": ("Config", "Difficulties"),
 }
+# Game files that mods replace one by one and often ship with no folders at all.
+_LOOSE_SUFFIXES: dict[str, tuple[str, ...]] = {
+    ".bank": ("Content", "FMOD", "Desktop"),  # Audio.
+    ".mp4": ("Content", "Movies"),
+}
+# By exact name only: other images in an archive are previews.
+_LOOSE_NAMES: dict[str, tuple[str, ...]] = {"splash.bmp": ("Content", "Splash")}
 _PROJECT_DIR = "readyornot"
 _UE4SS_MODS = ("Binaries", "Win64", "ue4ss", "Mods")
 
@@ -143,6 +153,9 @@ def _route_one(
         return dirs, ("Content", "Paks", "~mods", name)
     if low[-1].endswith("difficulty.ini"):
         return dirs, ("Config", "Difficulties", name)
+    folder = _LOOSE_NAMES.get(low[-1]) or _LOOSE_SUFFIXES.get(suffix)
+    if folder:
+        return dirs, (*folder, name)
     return None
 
 
@@ -508,7 +521,7 @@ class ReadyOrNotModDataChecker(mobase.ModDataChecker):
 class ReadyOrNotGame(BasicGame):
     Name = "Ready or Not Support Plugin"
     Author = "AXC000001"
-    Version = "1.0.0"
+    Version = "1.1.0"
     Description = "Full Ready or Not support: paks, UE4SS, config and pak load order."
 
     GameName = "Ready or Not"

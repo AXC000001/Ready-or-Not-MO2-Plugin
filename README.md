@@ -15,7 +15,7 @@ You may need to copy it again after updating MO2.
 
 ## What it does
 
-- **Installs most mod layouts** with no manual sorting: loose paks, `~mods`, `LogicMods`, UE4SS, Lua and C++ mods, ReShade, difficulty `.ini` files, FOMOD and wrapper folders.
+- **Installs most mod layouts** with no manual sorting: loose paks, `~mods`, `LogicMods`, UE4SS, Lua and C++ mods, ReShade, difficulty `.ini` files, audio `.bank` files, videos, the splash image, FOMOD and wrapper folders.
 - **MO2 priority decides which pak wins.** Before launching, each mod's paks are moved into `~mods\mo2_NNNN`.
 - **UE4SS works without Root Builder.** While you play, the `Binaries\Win64` files (including `ue4ss\Mods`) are placed in the game folder and removed afterwards. Logs and settings written there are kept in *Overwrite*. ReShade uses the same mechanism but has not been tested.
 - Per-profile saves and INI files.
@@ -58,7 +58,7 @@ Al actualizar MO2 puede que tengas que copiarlo de nuevo.
 
 ### Qué hace
 
-- **Instala casi cualquier formato** sin acomodar nada a mano: paks sueltos, `~mods`, `LogicMods`, UE4SS, mods Lua y C++, ReShade, dificultades `.ini`, FOMOD y carpetas envoltorio.
+- **Instala casi cualquier formato** sin acomodar nada a mano: paks sueltos, `~mods`, `LogicMods`, UE4SS, mods Lua y C++, ReShade, dificultades `.ini`, audio `.bank`, videos, la imagen de carga, FOMOD y carpetas envoltorio.
 - **La prioridad de MO2 decide qué pak gana.** Antes de lanzar el juego, mueve los paks de cada mod a `~mods\mo2_NNNN`.
 - **UE4SS funciona sin Root Builder.** Mientras juegas pone los archivos de `Binaries\Win64` en la carpeta del juego (incluidos los mods de `ue4ss\Mods`) y los quita al cerrar. Los logs y ajustes que se escriban ahí se guardan en *Overwrite*. ReShade usa el mismo mecanismo, pero no está probado.
 - Partidas guardadas e INIs por perfil.

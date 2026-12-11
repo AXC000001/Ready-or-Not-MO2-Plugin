@@ -50,6 +50,7 @@ When you launch the game, `_on_about_to_run` orders the paks and deploys the DLL
 | To... | Change |
 |---|---|
 | Recognise a new folder name in archives | `_ANCHORS` |
+| Place a loose game file by extension or name | `_LOOSE_SUFFIXES`, `_LOOSE_NAMES` |
 | Support another proxy DLL | `_PROXY_DLLS` |
 | Treat another file type as part of a pak | `_PAK_SUFFIXES` |
 | Add a placement rule | `_route_one` |
@@ -129,6 +130,7 @@ Al lanzar el juego, `_on_about_to_run` ordena los paks y despliega las DLL. `_on
 | Para... | Toca |
 |---|---|
 | Reconocer otro nombre de carpeta en los archivos | `_ANCHORS` |
+| Colocar un archivo suelto por extensión o nombre | `_LOOSE_SUFFIXES`, `_LOOSE_NAMES` |
 | Soportar otra DLL proxy | `_PROXY_DLLS` |
 | Tratar otro tipo de archivo como parte de un pak | `_PAK_SUFFIXES` |
 | Añadir una regla de colocación | `_route_one` |
