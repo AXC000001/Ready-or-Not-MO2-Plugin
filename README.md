@@ -22,6 +22,16 @@ You may need to copy it again after updating MO2.
 
 Both automatic features can be turned off in *Settings → Plugins → Ready or Not Support Plugin*.
 
+## Installing UE4SS
+
+UE4SS is installed like any other mod, with nothing to copy by hand:
+
+1. Download the UE4SS zip from its [releases](https://github.com/UE4SS-RE/RE-UE4SS/releases) (tested with `UE4SS_v4.0.0.zip`).
+2. In MO2, install the zip as a mod and enable it.
+3. Launch the game from MO2.
+
+If you already copied UE4SS into the game folder by hand, that copy keeps being used: remove it first if you want MO2 to manage UE4SS.
+
 ## Good to know
 
 - A mod's root folder corresponds to `Ready Or Not\ReadyOrNot`.
@@ -64,6 +74,16 @@ Al actualizar MO2 puede que tengas que copiarlo de nuevo.
 - Partidas guardadas e INIs por perfil.
 
 Las dos funciones automáticas se pueden apagar en *Ajustes → Plugins → Ready or Not Support Plugin*.
+
+### Instalar UE4SS
+
+UE4SS se instala como cualquier otro mod, sin copiar nada a mano:
+
+1. Descarga el zip de UE4SS desde sus [releases](https://github.com/UE4SS-RE/RE-UE4SS/releases) (probado con `UE4SS_v4.0.0.zip`).
+2. En MO2, instala el zip como un mod y actívalo.
+3. Lanza el juego desde MO2.
+
+Si ya copiaste UE4SS a mano en la carpeta del juego, esa copia sigue usándose: quítala primero si quieres que MO2 administre UE4SS.
 
 ### Conviene saber
 
