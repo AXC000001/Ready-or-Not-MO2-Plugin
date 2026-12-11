@@ -36,6 +36,8 @@ Everything is in `game_readyornot.py`, in this order.
 | | `is_identity` | True if nothing needs to move |
 | Disk helpers | `normalize_mod_folder` | Rearranges an already installed mod (FOMOD installs skip the checker) |
 | Pak load order | `apply_pak_order` | Moves paks into `~mods\mo2_NNNN` so MO2 priority wins |
+| Steam | `ensure_steam` | Starts Steam if it is closed and waits for it to be signed in |
+| Checks and tidying | `ue4ss_mods_without_ue4ss`, `manual_paks`, `game_update`, `prune_crash_dumps`, `enable_new_ue4ss_mods`, `modio_mods` | Each one only reads or tidies; `_warn_problems` and the MO2 events call them and write the log |
 | DLL deployment | `Deployer.deploy` | Hard-links (or copies) `Binaries\Win64` files into the game folder, never over real files |
 | | `Deployer.cleanup` | Removes them and moves anything written there to *Overwrite* |
 | MO2 integration | `ReadyOrNotModDataChecker` | Tells MO2's installer whether an archive is valid, fixable or not, and fixes it |
@@ -56,6 +58,7 @@ When you launch the game, `_on_about_to_run` orders the paks and deploys the DLL
 | Add a placement rule | `_route_one` |
 | Support another executable name | `_SHIPPING` |
 | Add an on/off option | `settings()`, then read it with `_enabled()` |
+| Change the Steam start-up | `ensure_steam` |
 
 ## Rules worth keeping
 
@@ -116,6 +119,8 @@ Todo está en `game_readyornot.py`, en este orden.
 | | `is_identity` | Verdadero si no hay que mover nada |
 | Utilidades de disco | `normalize_mod_folder` | Reacomoda un mod ya instalado (las instalaciones FOMOD se saltan el comprobador) |
 | Orden de paks | `apply_pak_order` | Mueve los paks a `~mods\mo2_NNNN` para que gane la prioridad de MO2 |
+| Steam | `ensure_steam` | Abre Steam si está cerrado y espera a que inicie sesión |
+| Comprobaciones y limpieza | `ue4ss_mods_without_ue4ss`, `manual_paks`, `game_update`, `prune_crash_dumps`, `enable_new_ue4ss_mods`, `modio_mods` | Cada una solo lee o limpia; `_warn_problems` y los eventos de MO2 las llaman y escriben el registro |
 | Despliegue de DLL | `Deployer.deploy` | Enlaza (o copia) los archivos de `Binaries\Win64` en la carpeta del juego, sin pisar archivos reales |
 | | `Deployer.cleanup` | Los quita y mueve a *Overwrite* lo que se haya escrito ahí |
 | Integración con MO2 | `ReadyOrNotModDataChecker` | Le dice al instalador si un archivo es válido, corregible o no, y lo corrige |
@@ -136,6 +141,7 @@ Al lanzar el juego, `_on_about_to_run` ordena los paks y despliega las DLL. `_on
 | Añadir una regla de colocación | `_route_one` |
 | Soportar otro nombre de ejecutable | `_SHIPPING` |
 | Añadir una opción de activar/desactivar | `settings()`, y léela con `_enabled()` |
+| Cambiar el arranque de Steam | `ensure_steam` |
 
 ## Reglas que conviene mantener
 

@@ -17,10 +17,13 @@ You may need to copy it again after updating MO2.
 
 - **Installs most mod layouts** with no manual sorting: loose paks, `~mods`, `LogicMods`, UE4SS, Lua and C++ mods, ReShade, difficulty `.ini` files, audio `.bank` files, videos, the splash image, FOMOD and wrapper folders.
 - **MO2 priority decides which pak wins.** Before launching, each mod's paks are moved into `~mods\mo2_NNNN`.
+- **Steam is started for you.** If Steam is closed, the plugin opens it and waits until it is signed in; otherwise the game restarts itself through Steam, outside MO2, and crashes with UE4SS.
 - **UE4SS works without Root Builder.** While you play, the `Binaries\Win64` files (including `ue4ss\Mods`) are placed in the game folder and removed afterwards. Logs and settings written there are kept in *Overwrite*. ReShade uses the same mechanism but has not been tested.
+- **Warnings before launching** (in the MO2 log): UE4SS mods without UE4SS, paks copied by hand, mod.io mods, and game updates that may break audio, video or image mods.
+- **Tidying:** UE4SS crash dumps in *Overwrite* are deleted (the newest two stay), and new UE4SS mods get an `enabled.txt` so they start.
 - Per-profile saves and INI files.
 
-Both automatic features can be turned off in *Settings → Plugins → Ready or Not Support Plugin*.
+The automatic features can be turned off in *Settings → Plugins → Ready or Not Support Plugin*.
 
 ## Installing UE4SS
 
@@ -70,10 +73,13 @@ Al actualizar MO2 puede que tengas que copiarlo de nuevo.
 
 - **Instala casi cualquier formato** sin acomodar nada a mano: paks sueltos, `~mods`, `LogicMods`, UE4SS, mods Lua y C++, ReShade, dificultades `.ini`, audio `.bank`, videos, la imagen de carga, FOMOD y carpetas envoltorio.
 - **La prioridad de MO2 decide qué pak gana.** Antes de lanzar el juego, mueve los paks de cada mod a `~mods\mo2_NNNN`.
+- **Steam se abre solo.** Si Steam está cerrado, el plugin lo abre y espera a que inicie sesión; si no, el juego se relanza por Steam, fuera de MO2, y se cae con UE4SS.
 - **UE4SS funciona sin Root Builder.** Mientras juegas pone los archivos de `Binaries\Win64` en la carpeta del juego (incluidos los mods de `ue4ss\Mods`) y los quita al cerrar. Los logs y ajustes que se escriban ahí se guardan en *Overwrite*. ReShade usa el mismo mecanismo, pero no está probado.
+- **Avisos antes de lanzar** (en el registro de MO2): mods UE4SS sin UE4SS, paks copiados a mano, mods de mod.io y actualizaciones del juego que pueden romper mods de audio, video o imágenes.
+- **Limpieza:** los volcados de caída de UE4SS en *Overwrite* se borran (quedan los dos más nuevos) y los mods UE4SS nuevos reciben un `enabled.txt` para que arranquen.
 - Partidas guardadas e INIs por perfil.
 
-Las dos funciones automáticas se pueden apagar en *Ajustes → Plugins → Ready or Not Support Plugin*.
+Las funciones automáticas se pueden apagar en *Ajustes → Plugins → Ready or Not Support Plugin*.
 
 ### Instalar UE4SS
 

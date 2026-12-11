@@ -17,7 +17,11 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
+import subprocess
+import time
+import winreg
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 
@@ -464,6 +468,281 @@ class Deployer:
 
 
 # --------------------------------------------------------------------------------------
+# Steam
+# --------------------------------------------------------------------------------------
+
+_STEAM_KEY = r"Software\Valve\Steam"
+_NO_WINDOW = 0x08000000  # subprocess.CREATE_NO_WINDOW
+_DETACHED = 0x00000008 | 0x00000200  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+
+
+def _steam_running() -> bool:
+    out = subprocess.run(
+        ["tasklist", "/FI", "IMAGENAME eq steam.exe", "/NH", "/FO", "CSV"],
+        capture_output=True,
+        text=True,
+        creationflags=_NO_WINDOW,
+        timeout=15,
+    ).stdout
+    return "steam.exe" in out.casefold()
+
+
+def _steam_logged_in() -> bool:
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _STEAM_KEY + r"\ActiveProcess") as key:
+            return winreg.QueryValueEx(key, "ActiveUser")[0] != 0
+    except OSError:
+        return False
+
+
+def _steam_exe() -> Path | None:
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _STEAM_KEY) as key:
+            exe = Path(winreg.QueryValueEx(key, "SteamExe")[0])
+    except OSError:
+        return None
+    return exe if exe.is_file() else None
+
+
+class _WaitDialog:
+    """A small modal "Starting Steam" window that keeps MO2 repainting while we wait."""
+
+    def __init__(self) -> None:
+        from PyQt6.QtCore import Qt
+        from PyQt6.QtWidgets import QProgressDialog
+
+        self._dialog = QProgressDialog(
+            "Starting Steam before the game...", "Skip", 0, 0
+        )
+        self._dialog.setWindowTitle("Ready or Not")
+        self._dialog.setWindowModality(Qt.WindowModality.ApplicationModal)
+        self._dialog.setMinimumDuration(0)
+        self._dialog.setAutoClose(False)
+        self._dialog.setAutoReset(False)
+        self._dialog.show()
+
+    def tick(self) -> bool:
+        """Process window events. True if the user pressed Skip."""
+        from PyQt6.QtCore import QCoreApplication
+
+        QCoreApplication.processEvents()
+        return self._dialog.wasCanceled()
+
+    def close(self) -> None:
+        self._dialog.close()
+
+
+def ensure_steam(
+    timeout: float = 90.0,
+    settle: float = 3.0,
+    ui: Callable[[], object] | None = None,
+) -> str:
+    """Make sure Steam is running and signed in before the game starts.
+
+    The Steam build of Ready or Not restarts itself through Steam when Steam is
+    closed, which ends the process MO2 started (and with it the mods). Starting
+    Steam first avoids that.
+
+    Args:
+        timeout: seconds to wait for Steam to sign in.
+        settle: extra seconds after a start, while Steam loads its services.
+        ui: makes an object with tick() -> bool (True = stop waiting) and close(),
+            called once, only if there is something to wait for.
+
+    Returns:
+        "ready" (already running), "started" (we started it), "skipped" (the user
+        stopped waiting), "missing" (Steam could not be found) or "timeout" (not
+        signed in after `timeout` seconds).
+    """
+    try:
+        running = _steam_running()
+    except (OSError, subprocess.SubprocessError):
+        return "ready"  # Cannot tell: do not get in the way.
+    if running and _steam_logged_in():
+        return "ready"
+    window = None
+    if ui is not None:
+        try:
+            window = ui()
+        except Exception as error:  # Never let the window get in the way.
+            _log(qWarning, f"could not show the Steam window: {error!r}")
+    try:
+        return _start_and_wait(running, timeout, settle, window)
+    finally:
+        if window is not None:
+            window.close()
+
+
+def _start_and_wait(running: bool, timeout: float, settle: float, window) -> str:
+    def pause(seconds: float) -> bool:
+        """Wait, keeping the window alive. True if the user pressed Skip."""
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            if window is not None and window.tick():
+                return True
+            time.sleep(0.1)
+        return False
+
+    started = False
+    if not running:
+        exe = _steam_exe()
+        if exe is None:
+            return "missing"
+        subprocess.Popen(
+            [str(exe), "-silent"],
+            creationflags=_DETACHED,
+            close_fds=True,
+            cwd=exe.parent,
+        )
+        started = True
+    deadline = time.monotonic() + timeout
+    while not (_steam_running() and _steam_logged_in()):
+        if time.monotonic() >= deadline:
+            return "timeout"
+        if pause(1):  # Looking costs a process call: once a second is enough.
+            return "skipped"
+    if started and pause(settle):  # Signed in, but still loading its services.
+        return "skipped"
+    return "started" if started else "ready"
+
+
+# --------------------------------------------------------------------------------------
+# Checks, warnings and tidying (each function only reads or tidies; the caller logs)
+# --------------------------------------------------------------------------------------
+
+_STEAM_APP_ID = 1144200
+_UE4SS_DLL = ("Binaries", "Win64", "ue4ss", "UE4SS.dll")
+
+
+def _paks_in(base: Path) -> dict[str, str]:
+    """{lowercase path without any mo2_NNNN folder: path as found} of the paks in base."""
+    found: dict[str, str] = {}
+    if not base.is_dir():
+        return found
+    for rel in _walk(base):
+        if os.path.splitext(rel)[1].casefold() not in _PAK_SUFFIXES:
+            continue
+        parts = rel.split("/")
+        if len(parts) > 1 and _is_order_dir(parts[0]):
+            parts = parts[1:]
+        found["/".join(parts).casefold()] = "/".join(parts)
+    return found
+
+
+def ue4ss_mods_without_ue4ss(mods: list[Path], game_data: Path) -> list[str]:
+    """Names of active mods that need UE4SS when UE4SS is nowhere to be found."""
+    if any((base.joinpath(*_UE4SS_DLL)).is_file() for base in [game_data, *mods]):
+        return []
+    needing = []
+    for mod in mods:
+        folder = mod.joinpath(*_UE4SS_MODS)
+        if folder.is_dir() and any(entry.is_dir() for entry in folder.iterdir()):
+            needing.append(mod.name)
+    return needing
+
+
+def manual_paks(mods: list[Path], game_paks: Path) -> list[tuple[str, str | None]]:
+    """Paks copied by hand into the game's ~mods, MO2 can neither order nor disable them.
+
+    Returns:
+        (pak, mod) pairs; mod is the MO2 mod shipping a pak with the same name, if
+        any (the mod's copy hides the manual one while the game runs).
+    """
+    by_hand = _paks_in(game_paks)
+    owner: dict[str, str] = {}
+    for mod in mods:
+        for key in _paks_in(mod / "Content" / "Paks" / "~mods"):
+            owner[key] = mod.name
+    return [(name, owner.get(key)) for key, name in sorted(by_hand.items())]
+
+
+def game_build(game_root: Path) -> str | None:
+    """Steam build id of the installed game, from its appmanifest."""
+    manifest = game_root.parent.parent / f"appmanifest_{_STEAM_APP_ID}.acf"
+    try:
+        text = manifest.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    match = re.search(r'"buildid"\s+"(\d+)"', text)
+    return match.group(1) if match else None
+
+
+def game_update(game_root: Path, record: Path) -> tuple[str, str] | None:
+    """(old, new) build ids if the game was updated since the last call."""
+    new = game_build(game_root)
+    if new is None:
+        return None
+    try:
+        old = json.loads(record.read_text(encoding="utf-8")).get("build")
+    except (OSError, ValueError, AttributeError):
+        old = None
+    if old != new:
+        try:
+            record.write_text(json.dumps({"build": new}), encoding="utf-8")
+        except OSError:
+            pass
+    return (old, new) if old and old != new else None
+
+
+def mods_replacing_game_files(mods: list[Path]) -> list[str]:
+    """Mods that replace audio, videos or the splash image of the game."""
+    where = (("Content", "FMOD"), ("Content", "Movies"), ("Content", "Splash"))
+    return [
+        mod.name
+        for mod in mods
+        if any(any(mod.joinpath(*w).rglob("*")) for w in where if mod.joinpath(*w).is_dir())
+    ]
+
+
+def prune_crash_dumps(overwrite: Path, keep: int = 2) -> int:
+    """Delete all but the newest `keep` UE4SS crash dumps in Overwrite."""
+    base = overwrite / "Binaries" / "Win64"
+    if not base.is_dir():
+        return 0
+    dumps = sorted(base.rglob("*.dmp"), key=lambda p: p.stat().st_mtime, reverse=True)
+    removed = 0
+    for dump in dumps[keep:]:
+        try:
+            dump.unlink()
+            removed += 1
+        except OSError:
+            pass
+    return removed
+
+
+def enable_new_ue4ss_mods(mod_root: Path) -> list[str]:
+    """Create enabled.txt for freshly installed UE4SS mods that lack one.
+
+    UE4SS only starts a mod with enabled.txt or a line in mods.txt. A package that
+    brings its own mods.txt (UE4SS itself) keeps its own choices.
+    """
+    folder = mod_root.joinpath(*_UE4SS_MODS)
+    if not folder.is_dir() or (folder / "mods.txt").exists():
+        return []
+    enabled = []
+    for entry in sorted(folder.iterdir()):
+        runs = (entry / "Scripts" / "main.lua").is_file() or (
+            entry / "dlls" / "main.dll"
+        ).is_file()
+        if entry.is_dir() and runs and not (entry / "enabled.txt").exists():
+            (entry / "enabled.txt").write_bytes(b"")
+            enabled.append(entry.name)
+    return enabled
+
+
+def modio_mods(game_data: Path) -> list[str]:
+    """Mods installed from the in-game menu (mod.io), which MO2 does not manage."""
+    base = game_data / "Content" / "Paks" / "mod.io"
+    if not base.is_dir():
+        return []
+    return [
+        entry.name
+        for entry in sorted(base.iterdir())
+        if entry.is_dir() and any(os.path.splitext(f)[1].casefold() in _PAK_SUFFIXES for f in _walk(entry))
+    ]
+
+
+# --------------------------------------------------------------------------------------
 # MO2 integration
 # --------------------------------------------------------------------------------------
 
@@ -521,7 +800,7 @@ class ReadyOrNotModDataChecker(mobase.ModDataChecker):
 class ReadyOrNotGame(BasicGame):
     Name = "Ready or Not Support Plugin"
     Author = "AXC000001"
-    Version = "1.1.0"
+    Version = "1.2.0"
     Description = "Full Ready or Not support: paks, UE4SS, config and pak load order."
 
     GameName = "Ready or Not"
@@ -563,9 +842,32 @@ class ReadyOrNotGame(BasicGame):
                 True,
             ),
             mobase.PluginSetting(
+                "start_steam",
+                "Start Steam first if it is closed: otherwise the game restarts itself "
+                "through Steam, outside MO2, and crashes with UE4SS.",
+                True,
+            ),
+            mobase.PluginSetting(
                 "deploy_binaries",
                 "Needed by UE4SS/ReShade: real copies of Binaries/Win64 mod files in "
                 "the game folder while the game runs.",
+                True,
+            ),
+            mobase.PluginSetting(
+                "warn_problems",
+                "Before launching, log warnings: UE4SS missing, paks copied by hand, "
+                "mod.io mods and game updates.",
+                True,
+            ),
+            mobase.PluginSetting(
+                "clean_crash_dumps",
+                "After the game closes, delete old UE4SS crash dumps from Overwrite "
+                "(the newest two stay).",
+                True,
+            ),
+            mobase.PluginSetting(
+                "auto_enable_ue4ss_mods",
+                "Create enabled.txt for newly installed UE4SS mods that have none.",
                 True,
             ),
         ]
@@ -616,8 +918,22 @@ class ReadyOrNotGame(BasicGame):
             return True
         # A failure here must never stop the game from starting.
         try:
+            if self._enabled("start_steam") and "steam" in self.binaryName().casefold():
+                state = ensure_steam(ui=_WaitDialog)
+                if state == "started":
+                    _log(qInfo, "Steam was closed: started it first.")
+                elif state != "ready":
+                    _log(qWarning, f"Steam is not ready ({state}): the game may restart itself.")
+        except Exception as error:
+            _log(qWarning, f"could not check Steam: {error!r}")
+        try:
             mods = self._active_mods()
             data = Path(self.dataDirectory().absolutePath())
+            if self._enabled("warn_problems"):
+                self._warn_problems(mods, data)
+        except Exception as error:
+            _log(qWarning, f"could not check the setup: {error!r}")
+        try:
             if self._enabled("pak_load_order"):
                 moved = apply_pak_order(mods, data / "Content" / "Paks" / "~mods")
                 if moved:
@@ -630,9 +946,37 @@ class ReadyOrNotGame(BasicGame):
             _log(qWarning, f"could not prepare the mods: {error!r}")
         return True
 
+    def _warn_problems(self, mods: list[Path], data: Path) -> None:
+        names = ", ".join(mod.name for mod in ue4ss_mods_without_ue4ss(mods, data))
+        if names:
+            _log(qWarning, f"UE4SS is not installed but these mods need it: {names}.")
+
+        for pak, mod in manual_paks(mods, data / "Content" / "Paks" / "~mods"):
+            if mod:
+                _log(qWarning, f"{pak} is also copied by hand in the game folder; the copy from '{mod}' is used.")
+            else:
+                _log(qWarning, f"{pak} was copied by hand into the game's ~mods: MO2 cannot order or disable it.")
+
+        if ids := modio_mods(data):
+            _log(qInfo, f"mod.io mods from the in-game menu are installed ({', '.join(ids)}); MO2 does not manage them.")
+
+        update = game_update(data.parent, Path(self._organizer.basePath()) / "readyornot_build.json")
+        if update:
+            replacing = ", ".join(mods_replacing_game_files(mods))
+            _log(qWarning, f"the game was updated (build {update[0]} -> {update[1]}): check that your mods still work.")
+            if replacing:
+                _log(qWarning, f"these mods replace game audio, videos or images and may be outdated: {replacing}.")
+
     def _on_finished_run(self, executable: str, exit_code: int) -> None:
         if self.isActive() and self._is_game(executable):
             self._deployer().cleanup()
+            if self._enabled("clean_crash_dumps"):
+                try:
+                    removed = prune_crash_dumps(Path(self._organizer.overwritePath()))
+                    if removed:
+                        _log(qInfo, f"deleted {removed} old crash dump(s) from Overwrite.")
+                except Exception as error:
+                    _log(qWarning, f"could not clean crash dumps: {error!r}")
 
     def _on_ui_ready(self, window: object) -> None:
         if self.isActive():
@@ -642,7 +986,13 @@ class ReadyOrNotGame(BasicGame):
         if not self.isActive():
             return
         try:
-            if normalize_mod_folder(Path(mod.absolutePath())):
+            root = Path(mod.absolutePath())
+            changed = normalize_mod_folder(root)
+            if self._enabled("auto_enable_ue4ss_mods"):
+                if enabled := enable_new_ue4ss_mods(root):
+                    _log(qInfo, f"enabled UE4SS mod(s) in {mod.name()}: {', '.join(enabled)}.")
+                    changed = True
+            if changed:
                 self._organizer.modDataChanged(mod)
         except OSError as error:
             _log(qWarning, f"could not rearrange {mod.name()}: {error}")
